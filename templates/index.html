@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Hub & Social Sharer</title>
+    <meta name="description" content="Stay up to date with Google Cloud BigQuery release notes and instantly share updates to your social network.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database animate-pulse"></i>
+                    <i class="fa-solid fa-bolt overlay-icon"></i>
+                </div>
+                <div>
+                    <h1 id="app-title">BigQuery Release Hub</h1>
+                    <p class="subtitle">Track updates, analyze changes, and share with your network</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle" class="btn btn-icon" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
+                    <i class="fa-solid fa-sun" id="theme-sun-icon"></i>
+                    <i class="fa-solid fa-moon" id="theme-moon-icon"></i>
+                </button>
+                <button id="refresh-btn" class="btn btn-primary" title="Fetch latest release notes" aria-label="Refresh notes">
+                    <i class="fa-solid fa-rotate" id="refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <section class="stats-bar" id="stats-container">
+            <div class="stat-card">
+                <span class="stat-label">Total Notes</span>
+                <span class="stat-value" id="stat-total">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Features</span>
+                <span class="stat-value" id="stat-features">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Announcements</span>
+                <span class="stat-value" id="stat-announcements">-</span>
+            </div>
+            <div class="stat-card flex-grow">
+                <span class="stat-label">Last Updated</span>
+                <span class="stat-value" id="stat-last-fetched">-</span>
+            </div>
+        </section>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Sidebar Filters -->
+            <aside class="sidebar-filters">
+                <div class="filter-section">
+                    <h3>Search</h3>
+                    <div class="search-input-wrapper">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search keywords..." aria-label="Search release notes">
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h3>Categories</h3>
+                    <div class="category-filters" id="category-filters-container">
+                        <button class="filter-chip active" data-category="all">
+                            <span class="chip-color all"></span> All Notes
+                        </button>
+                        <button class="filter-chip" data-category="Feature">
+                            <span class="chip-color feature"></span> Features
+                        </button>
+                        <button class="filter-chip" data-category="Announcement">
+                            <span class="chip-color announcement"></span> Announcements
+                        </button>
+                        <button class="filter-chip" data-category="Issue">
+                            <span class="chip-color issue"></span> Issues
+                        </button>
+                        <button class="filter-chip" data-category="Deprecation">
+                            <span class="chip-color deprecation"></span> Deprecations
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Feed Content -->
+            <section class="feed-section">
+                <!-- Loading State -->
+                <div class="loading-state" id="loading-state">
+                    <div class="spinner-wrapper">
+                        <div class="double-bounce1"></div>
+                        <div class="double-bounce2"></div>
+                    </div>
+                    <p>Fetching BigQuery release notes...</p>
+                </div>
+
+                <!-- Error State -->
+                <div class="error-state hidden" id="error-state">
+                    <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                    <h2>Failed to load release notes</h2>
+                    <p id="error-message">Check your connection and try again.</p>
+                    <button class="btn btn-secondary" id="retry-btn">
+                        <i class="fa-solid fa-arrows-rotate"></i> Retry Fetch
+                    </button>
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state hidden" id="empty-state">
+                    <i class="fa-solid fa-filter-circle-xmark empty-icon"></i>
+                    <h2>No matching updates found</h2>
+                    <p>Try adjusting your search keywords or filter selections.</p>
+                </div>
+
+                <!-- Timeline Feed -->
+                <div class="timeline" id="notes-timeline">
+                    <!-- Javascript will inject dates and items here -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Tweet Composer Modal -->
+    <div class="modal-backdrop hidden" id="tweet-modal">
+        <div class="modal-container">
+            <header class="modal-header">
+                <h2><i class="fa-brands fa-x-twitter"></i> Tweet Composer</h2>
+                <button class="btn-close" id="modal-close-btn" aria-label="Close modal">&times;</button>
+            </header>
+            <div class="modal-body">
+                <p class="modal-desc">Customize your post. Long updates will be truncated, but you can edit the text directly before sharing.</p>
+                <div class="tweet-card">
+                    <div class="tweet-user">
+                        <div class="avatar">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                        <div class="user-meta">
+                            <span class="name">Developer Share</span>
+                            <span class="handle">@bigquery_notes</span>
+                        </div>
+                    </div>
+                    <div class="tweet-textarea-wrapper">
+                        <textarea id="tweet-text" rows="5" placeholder="What's happening?"></textarea>
+                    </div>
+                </div>
+                <div class="tweet-length-bar">
+                    <div class="progress-container">
+                        <div class="progress-bar" id="tweet-progress-bar"></div>
+                    </div>
+                    <span id="char-counter">0 / 280</span>
+                </div>
+                <div class="tweet-meta-hint hidden" id="tweet-warning-box">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>Your text is longer than 280 characters. Standard accounts will be truncated on X.</span>
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <button class="btn btn-secondary" id="copy-tweet-btn">
+                    <i class="fa-solid fa-copy"></i> Copy Text
+                </button>
+                <button class="btn btn-tweet" id="send-tweet-btn">
+                    <i class="fa-brands fa-x-twitter"></i> Share on X
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
